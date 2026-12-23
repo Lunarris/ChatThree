@@ -488,8 +488,8 @@ public class MessageStore : IDisposable
             whereClauses.Add("Date >= $Since");
         if (chatTypes != null)
             whereClauses.Add($"ChatType IN ({string.Join(", ", chatTypes.Select(type => (ushort) type))})");
-        if (cutsceneOnly)                              // new
-            whereClauses.Add("InCutscene = true");     // new
+        if (cutsceneOnly)                              
+            whereClauses.Add("InCutscene = true");     
 
         var whereClause = "WHERE " + string.Join(" AND ", whereClauses);
 

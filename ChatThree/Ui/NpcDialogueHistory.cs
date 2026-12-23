@@ -1,8 +1,6 @@
 using System.Numerics;
 using ChatThree.Code;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 
 namespace ChatThree.Ui;
 
@@ -69,13 +67,6 @@ public class NpcDialogueHistory : ThemedWindow
         Refresh();
 
         var atBottom = ImGui.GetScrollY() >= ImGui.GetScrollMaxY();
-
-        //foreach (var message in Messages)
-        //{
-        //    Plugin.ChatLog.InputHandler.ChunkHandler.DrawChunks([.. message.Sender, .. message.Content]);
-        //    ImGui.Spacing();
-        //    ImGui.Separator();
-        //}
 
         ImGui.Spacing();
         

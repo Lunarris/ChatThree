@@ -57,8 +57,6 @@ public class MessageManager : IAsyncDisposable
     // has been caught by the event.
     private long SubscribedAt = long.MaxValue;
 
-    // PendingMessage class
-    public bool InCutscene;
 
 
     public ulong CurrentContentId
@@ -621,6 +619,6 @@ public class MessageManager : IAsyncDisposable
         public required SeString Content;
         public DateTimeOffset? Date; // null for now, set when recovered from the game's log
         public bool SortTabsAfter; // set on the last message of a recovered batch
-        public bool InCutscene; //Denotes if the NPC dialogue was fdrom a cutscene
+        public bool InCutscene; //Denotes if the NPC dialogue was from a cutscene
     }
 }
