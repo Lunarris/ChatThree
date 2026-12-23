@@ -184,13 +184,19 @@ public class MessageStore : IDisposable
                 migrationsToDo.Add(Migrate1);
                 migrationsToDo.Add(Migrate2);
                 migrationsToDo.Add(Migrate3);
+                migrationsToDo.Add(Migrate4);
                 break;
             case 1:
                 migrationsToDo.Add(Migrate2);
                 migrationsToDo.Add(Migrate3);
+                migrationsToDo.Add(Migrate4);
                 break;
             case 2:
                 migrationsToDo.Add(Migrate3);
+                migrationsToDo.Add(Migrate4);
+                break;
+            case 3: 
+                migrationsToDo.Add(Migrate4);
                 break;
         }
 
@@ -332,6 +338,13 @@ public class MessageStore : IDisposable
         }
     }
 
+    private void Migrate4()
+    {
+        Plugin.Log.Information("Running migration 4: Adding InCutscene column");
+        Connection.Execute("ALTER TABLE messages ADD COLUMN InCutscene BOOLEAN NOT NULL DEFAULT false;");
+        SetMigrationVersion(4);
+    }
+
     private void SetMigrationVersion(int version)
     {
         Plugin.Log.Information($"Setting version {version}");
@@ -408,7 +421,8 @@ public class MessageStore : IDisposable
                 SenderSource,
                 ContentSource,
                 ExtraChatChannel,
-                Deleted
+                Deleted,
+                InCutscene
             ) VALUES (
                 $Id,
                 $Receiver,
@@ -422,7 +436,8 @@ public class MessageStore : IDisposable
                 $SenderSource,
                 $ContentSource,
                 $ExtraChatChannel,
-                false
+                false,
+                $InCutscene
             )
             ON CONFLICT (id) DO UPDATE SET
                 Receiver = excluded.Receiver,
@@ -436,7 +451,8 @@ public class MessageStore : IDisposable
                 SenderSource = excluded.SenderSource,
                 ContentSource = excluded.ContentSource,
                 ExtraChatChannel = excluded.ExtraChatChannel,
-                Deleted = false;
+                Deleted = false,
+                InCutscene = excluded.InCutscene;
         ";
 
         cmd.Parameters.AddWithValue("$Id", message.Id);
@@ -451,6 +467,7 @@ public class MessageStore : IDisposable
         cmd.Parameters.AddWithValue("$SenderSource", MessagePackSerializer.Serialize(message.SenderSource, MsgPackOptions));
         cmd.Parameters.AddWithValue("$ContentSource", MessagePackSerializer.Serialize(message.ContentSource, MsgPackOptions));
         cmd.Parameters.AddWithValue("$ExtraChatChannel", message.ExtraChatChannel);
+        cmd.Parameters.AddWithValue("$InCutscene", message.InCutscene);
 
         cmd.ExecuteNonQuery();
     }
@@ -462,7 +479,7 @@ public class MessageStore : IDisposable
     /// <param name="since">Only show messages since this date. If null, no filtering is performed.</param>
     /// <param name="count">The amount to return. Defaults to 10,000.</param>
     /// <param name="chatTypes">Only return these chat types. If null, no filtering is performed.</param>
-    public MessageEnumerator GetMostRecentMessages(ulong? receiver = null, DateTimeOffset? since = null, int count = MessageQueryLimit, IEnumerable<ChatType>? chatTypes = null)
+    public MessageEnumerator GetMostRecentMessages(ulong? receiver = null, DateTimeOffset? since = null, int count = MessageQueryLimit, IEnumerable<ChatType>? chatTypes = null, bool cutsceneOnly = false)
     {
         List<string> whereClauses = ["deleted = false"];
         if (receiver != null)
@@ -471,6 +488,8 @@ public class MessageStore : IDisposable
             whereClauses.Add("Date >= $Since");
         if (chatTypes != null)
             whereClauses.Add($"ChatType IN ({string.Join(", ", chatTypes.Select(type => (ushort) type))})");
+        if (cutsceneOnly)                              // new
+            whereClauses.Add("InCutscene = true");     // new
 
         var whereClause = "WHERE " + string.Join(" AND ", whereClauses);
 
@@ -492,7 +511,8 @@ public class MessageStore : IDisposable
                     Content,
                     SenderSource,
                     ContentSource,
-                    ExtraChatChannel
+                    ExtraChatChannel,
+                    InCutscene
                 FROM messages
                 " + whereClause + @"
                 ORDER BY Date DESC
@@ -607,7 +627,7 @@ public class MessageStore : IDisposable
         cmd.ExecuteNonQuery();
     }
 
-    public long CountDateRange(DateTime after, DateTime before, IEnumerable<byte> channels, ulong? receiver = null)
+    public long CountDateRange(DateTime after, DateTime before, IEnumerable<byte> channels, ulong? receiver = null, bool cutsceneOnly = false)
     {
         List<string> whereClauses = ["deleted = false"];
         if (receiver != null)
@@ -615,7 +635,9 @@ public class MessageStore : IDisposable
 
         whereClauses.Add("Date BETWEEN $After AND $Before");
         whereClauses.Add($"ChatType IN ({string.Join(", ", channels)})");
-
+        if (cutsceneOnly)
+            whereClauses.Add("InCutscene = true");
+            
         var whereClause = "WHERE " + string.Join(" AND ", whereClauses);
 
         using var cmd = Connection.CreateCommand();
@@ -636,7 +658,7 @@ public class MessageStore : IDisposable
         return (long) cmd.ExecuteScalar()!;
     }
 
-    public MessageEnumerator GetDateRange(DateTime after, DateTime before, IEnumerable<byte> channels, ulong? receiver = null)
+    public MessageEnumerator GetDateRange(DateTime after, DateTime before, IEnumerable<byte> channels, ulong? receiver = null, bool cutsceneOnly = false)
     {
         List<string> whereClauses = ["deleted = false"];
         if (receiver != null)
@@ -644,6 +666,8 @@ public class MessageStore : IDisposable
 
         whereClauses.Add("Date BETWEEN $After AND $Before");
         whereClauses.Add($"ChatType IN ({string.Join(", ", channels)})");
+        if (cutsceneOnly)
+            whereClauses.Add("InCutscene = true");
 
         var whereClause = $"WHERE {string.Join(" AND ", whereClauses)}";
 
@@ -663,7 +687,8 @@ public class MessageStore : IDisposable
                 Content,
                 SenderSource,
                 ContentSource,
-                ExtraChatChannel
+                ExtraChatChannel,
+                InCutscene
             FROM messages
             " + whereClause + @"
             ORDER BY Date;
@@ -679,7 +704,7 @@ public class MessageStore : IDisposable
         return new MessageEnumerator(cmd.ExecuteReader());
     }
 
-    public MessageEnumerator GetPagedDateRange(DateTime after, DateTime before, IEnumerable<byte> channels, ulong? receiver = null, int page = 0)
+    public MessageEnumerator GetPagedDateRange(DateTime after, DateTime before, IEnumerable<byte> channels, ulong? receiver = null, int page = 0, bool cutsceneOnly = false)
     {
         List<string> whereClauses = ["deleted = false"];
         if (receiver != null)
@@ -687,6 +712,8 @@ public class MessageStore : IDisposable
 
         whereClauses.Add("Date BETWEEN $After AND $Before");
         whereClauses.Add($"ChatType IN ({string.Join(", ", channels)})");
+        if (cutsceneOnly)
+            whereClauses.Add("InCutscene = true");
 
         var whereClause = $"WHERE {string.Join(" AND ", whereClauses)}";
 
@@ -706,7 +733,8 @@ public class MessageStore : IDisposable
                 Content,
                 SenderSource,
                 ContentSource,
-                ExtraChatChannel
+                ExtraChatChannel,
+                InCutscene
             FROM messages
             " + whereClause + @"
             ORDER BY Date
@@ -756,7 +784,10 @@ public class MessageEnumerator(DbDataReader reader) : IEnumerable<Message>, IDis
                     MessagePackSerializer.Deserialize<SeString>(reader.GetFieldValue<byte[]>(9), MessageStore.MsgPackOptions),
                     MessagePackSerializer.Deserialize<SeString>(reader.GetFieldValue<byte[]>(10), MessageStore.MsgPackOptions),
                     reader.GetGuid(11)
-                );
+                )                
+                {
+                    InCutscene = reader.GetBoolean(12),
+                };
             }
             catch (Exception e)
             {

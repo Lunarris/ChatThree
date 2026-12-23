@@ -36,7 +36,8 @@ public class DbViewer : Window
 
     private bool IsProcessing;
     private long ProcessingStart = Environment.TickCount64;
-    private (DateTime Min, DateTime Max, int Page, bool Local, int ChannelCount) LastProcessed;
+    private bool OnlyCutscene;
+    private (DateTime Min, DateTime Max, int Page, bool Local, int ChannelCount, bool Cutscene) LastProcessed;
 
     private string MinDateString = "";
     private string MaxDateString = "";
@@ -61,7 +62,7 @@ public class DbViewer : Window
         DateFormat = CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern;
         DateTimeFormat = "ddd, dd MMM yyy HH:mm:ss";
 
-        LastProcessed = (AfterDate, BeforeDate, CurrentPage, OnlyCurrentCharacter, SelectedChannels.Count);
+        LastProcessed = (AfterDate, BeforeDate, CurrentPage, OnlyCurrentCharacter, SelectedChannels.Count, OnlyCutscene);
         DateReset();
 
         SizeConstraints = new WindowSizeConstraints
@@ -147,7 +148,8 @@ public class DbViewer : Window
             Filtered = Filter(Messages);
 
         // Third row
-
+        ImGui.Checkbox("Cutscene only", ref OnlyCutscene);
+        ImGui.SameLine();
         ImGui.SetNextItemWidth(-1);
         if (ImGui.InputTextWithHint("##senderbar", Language.DbViewer_SenderHint, ref SenderFilter, 256))
             Filtered = Filter(Messages);
@@ -160,7 +162,7 @@ public class DbViewer : Window
         if (DateWidget.Validate(MinimalDate, ref AfterDate, ref BeforeDate))
             DateRefresh();
 
-        if (!IsProcessing && LastProcessed != (AfterDate, BeforeDate, CurrentPage, OnlyCurrentCharacter, SelectedChannels.Count))
+        if (!IsProcessing && LastProcessed != (AfterDate, BeforeDate, CurrentPage, OnlyCurrentCharacter, SelectedChannels.Count, OnlyCutscene))
         {
 
             if (LastProcessed.Page == CurrentPage)
@@ -169,18 +171,21 @@ public class DbViewer : Window
             AdjustDates();
             IsProcessing = true;
             ProcessingStart = Environment.TickCount64 + 1_000;
-            LastProcessed = (AfterDate, BeforeDate, CurrentPage, OnlyCurrentCharacter, SelectedChannels.Count);
+            LastProcessed = (AfterDate, BeforeDate, CurrentPage, OnlyCurrentCharacter, SelectedChannels.Count, OnlyCutscene);
             Task.Run(() =>
             {
                 try
                 {
                     ulong? character = OnlyCurrentCharacter ? Plugin.PlayerState.ContentId : null;
-                    var channels = SelectedChannels.Select(pair => (byte) pair.Key).ToArray();
+                    var cutsceneOnly = OnlyCutscene;
+                    byte[] channels = cutsceneOnly
+                        ? [(byte)ChatType.NpcDialogue]
+                        : SelectedChannels.Select(pair => (byte)pair.Key).ToArray();
 
                     if (CurrentPage == 1)
-                        Count = Plugin.MessageManager.Store.CountDateRange(AfterDate, BeforeDate, channels, character);
+                        Count = Plugin.MessageManager.Store.CountDateRange(AfterDate, BeforeDate, channels, character, cutsceneOnly);
 
-                    using var rangeMessageEnumerator = Plugin.MessageManager.Store.GetPagedDateRange(AfterDate, BeforeDate, channels, character, CurrentPage - 1);
+                    using var rangeMessageEnumerator = Plugin.MessageManager.Store.GetPagedDateRange(AfterDate, BeforeDate, channels, character, CurrentPage - 1, cutsceneOnly);
                     Messages = rangeMessageEnumerator.ToArray();
 
                     Filtered = Filter(Messages);
@@ -255,6 +260,11 @@ public class DbViewer : Window
         if (ImGui.Button("Channels"))
             ImGui.OpenPopup(addTabPopup);
 
+        //Set max size to make scrollable
+        ImGui.SetNextWindowSizeConstraints(
+            Vector2.Zero,
+            new Vector2(float.MaxValue, 400.0f * ImGuiHelpers.GlobalScale));
+
         using var popup = ImRaii.Popup(addTabPopup);
         if (!popup.Success)
             return;
@@ -322,7 +332,10 @@ public class DbViewer : Window
         var before = BeforeDate;
         var searchTerm = SimpleSearchTerm;
         var senders = ParseSenders(SenderFilter);
-        var channels = SelectedChannels.Select(pair => (byte) pair.Key).ToArray();
+        var cutsceneOnly = OnlyCutscene;
+        byte[] channels = cutsceneOnly
+            ? [(byte)ChatType.NpcDialogue]
+            : SelectedChannels.Select(pair => (byte)pair.Key).ToArray();
         ulong? character = OnlyCurrentCharacter ? Plugin.PlayerState.ContentId : null;
 
         var fileName = $"chat3-{after:yyyy-MM-dd}_to_{before:yyyy-MM-dd}";
@@ -336,7 +349,7 @@ public class DbViewer : Window
             {
                 try
                 {
-                    var rows = ExportCsv(path, after, before, channels, character, senders, searchTerm);
+                    var rows = ExportCsv(path, after, before, channels, character, senders, searchTerm, cutsceneOnly);
                     WrapperUtil.AddNotification(string.Format(Language.DbViewer_Export_Success, rows, path), NotificationType.Success);
                 }
                 catch (Exception ex)
@@ -352,7 +365,7 @@ public class DbViewer : Window
         });
     }
 
-    private int ExportCsv(string path, DateTime after, DateTime before, byte[] channels, ulong? character, string[] senders, string searchTerm)
+    private int ExportCsv(string path, DateTime after, DateTime before, byte[] channels, ulong? character, string[] senders, string searchTerm, bool cutsceneOnly)
     {
         // Excel to read UTF-8 encoding
         using var writer = new StreamWriter(path, false, new UTF8Encoding(true));
@@ -360,7 +373,7 @@ public class DbViewer : Window
         writer.Write("\r\n");
 
         var rows = 0;
-        using var messages = Plugin.MessageManager.Store.GetDateRange(after, before, channels, character);
+        using var messages = Plugin.MessageManager.Store.GetDateRange(after, before, channels, character, cutsceneOnly);
         foreach (var message in messages)
         {
             var sender = ChunkUtil.ToRawString(message.Sender.Where(chunk => chunk.Source == ChunkSource.Sender).ToList());

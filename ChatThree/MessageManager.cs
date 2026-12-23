@@ -57,6 +57,10 @@ public class MessageManager : IAsyncDisposable
     // has been caught by the event.
     private long SubscribedAt = long.MaxValue;
 
+    // PendingMessage class
+    public bool InCutscene;
+
+
     public ulong CurrentContentId
     {
         get
@@ -273,6 +277,7 @@ public class MessageManager : IAsyncDisposable
             TargetKind = message.TargetKind,
             Sender = message.Sender,
             Content = message.Message,
+            InCutscene = (ChatType)message.LogKind == ChatType.NpcDialogue && Plugin.CutsceneActive,
         };
 
         // Update colour codes.
@@ -517,7 +522,10 @@ public class MessageManager : IAsyncDisposable
         }
 
         var contentChunks = ChunkUtil.ToChunks(pendingMessage.Content, ChunkSource.Content, chatCode.Type).ToList();
-        return new Message(CurrentContentId, pendingMessage.ContentId, pendingMessage.AccountId, chatCode, senderChunks, contentChunks, pendingMessage.Sender, pendingMessage.Content, pendingMessage.Date);
+        return new Message(CurrentContentId, pendingMessage.ContentId, pendingMessage.AccountId, chatCode, senderChunks, contentChunks, pendingMessage.Sender, pendingMessage.Content, pendingMessage.Date)
+        {
+            InCutscene = pendingMessage.InCutscene,
+        };
     }
 
     private void Deliver(PendingMessage pendingMessage, Message message)
@@ -613,5 +621,6 @@ public class MessageManager : IAsyncDisposable
         public required SeString Content;
         public DateTimeOffset? Date; // null for now, set when recovered from the game's log
         public bool SortTabsAfter; // set on the last message of a recovered batch
+        public bool InCutscene; //Denotes if the NPC dialogue was fdrom a cutscene
     }
 }

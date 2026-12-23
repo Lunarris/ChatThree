@@ -36,11 +36,12 @@ public partial class Message
     public int Hash => CachedHash ??= GenerateHash();
     public Dictionary<Guid, float?> Height { get; } = new();
     public Dictionary<Guid, bool> IsVisible { get; } = new();
-
+    
     private static readonly CultureInfo Clock24Culture = CultureInfo.CreateSpecificCulture("de-DE");
 
     private string? CachedTimestamp;
     private bool CachedTimestampIs24Hour;
+    public bool InCutscene { get; init; }
 
     public string Timestamp(bool use24Hour)
     {

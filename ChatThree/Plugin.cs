@@ -64,7 +64,7 @@ public sealed class Plugin : IDalamudPlugin
     public ExtraChat ExtraChat { get; }
     public TypingIpc TypingIpc { get; }
     public FontManager FontManager { get; }
-
+    public NpcDialogueHistory NpcDialogueHistory { get; }
     public int DeferredSaveFrames = -1;
 
     public DateTime GameStarted { get; }
@@ -125,6 +125,7 @@ public sealed class Plugin : IDalamudPlugin
             CommandHelpWindow = new CommandHelpWindow(ChatLog);
             SeStringDebugger = new SeStringDebugger(this);
             DebuggerWindow = new DebuggerWindow(this);
+            NpcDialogueHistory = new NpcDialogueHistory(this);
 
             WindowSystem.AddWindow(ChatLog);
             WindowSystem.AddWindow(SettingsWindow);
@@ -134,6 +135,7 @@ public sealed class Plugin : IDalamudPlugin
             WindowSystem.AddWindow(CommandHelpWindow);
             WindowSystem.AddWindow(SeStringDebugger);
             WindowSystem.AddWindow(DebuggerWindow);
+            WindowSystem.AddWindow(NpcDialogueHistory);
 
             FontManager.BuildFonts();
 
@@ -185,6 +187,7 @@ public sealed class Plugin : IDalamudPlugin
         SettingsWindow?.Dispose();
         DebuggerWindow?.Dispose();
         SeStringDebugger?.Dispose();
+        NpcDialogueHistory?.Dispose();
 
         TypingIpc?.Dispose();
         ExtraChat?.Dispose();
