@@ -17,7 +17,7 @@ using Dalamud.Bindings.ImGui;
 
 namespace ChatThree.Ui;
 
-public partial class InputPreview : ThemedWindow
+public partial class InputPreview : ColorThemedWindow
 {
     private readonly InputHandler MainInputHandler;
     public InputHandler InputHandler { get; private set; }

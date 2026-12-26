@@ -4,7 +4,7 @@ using Dalamud.Bindings.ImGui;
 
 namespace ChatThree.Ui;
 
-public class NpcDialogueHistory : ThemedWindow
+public class NpcDialogueHistory : ColorThemedWindow
 {
 
     private int MaxLines = 100;

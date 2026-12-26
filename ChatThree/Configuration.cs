@@ -649,14 +649,6 @@ public static class PreviewPositionExt
 }
 
 [Serializable]
-public enum ThemeScheme
-{
-    Midnight,
-    Slate,
-    Ember,
-}
-
-[Serializable]
 public enum CommandHelpSide
 {
     None,

@@ -159,9 +159,6 @@ internal static class Language
     public const string Options_Theme_Name = "Use built-in theme";
     public const string Options_Theme_Desc = "Color the chat windows with one of Chat 3's color schemes. Only colors and corner rounding change, so chat spacing stays the same. While this is on, the Dalamud style below is ignored.";
     public const string Options_ThemeScheme_Name = "Color scheme";
-    public const string Options_ThemeScheme_Midnight = "Midnight";
-    public const string Options_ThemeScheme_Slate = "Slate";
-    public const string Options_ThemeScheme_Ember = "Ember";
     public const string Options_DalamudStyle_Header = "Dalamud style";
     public const string Options_DalamudStyle_Name = "Use Dalamud Style";
     public const string Options_DalamudStyle_Desc = "Draw the chat windows with the style Dalamud is using.";

@@ -1,6 +1,6 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
     <PropertyGroup>
-        <Version>1.1.1.0</Version>
+        <Version>1.1.1.1</Version>
         <ImplicitUsings>enable</ImplicitUsings>
     </PropertyGroup>
 
@@ -16,4 +16,7 @@
       <EmbeddedResource Include="Resources\Dictionaries\en_US.dic" LogicalName="ChatThree.Dictionaries.en_US.dic" />
       <EmbeddedResource Include="Resources\Dictionaries\en_US.aff" LogicalName="ChatThree.Dictionaries.en_US.aff" />
     </ItemGroup>
+
+  <Import Project="..\..\LunarTheme\LunarTheme.props" />
+
 </Project>

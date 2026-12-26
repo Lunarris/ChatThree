@@ -8,7 +8,7 @@ using Lumina.Text.ReadOnly;
 
 namespace ChatThree.Ui;
 
-public class CommandHelpWindow : ThemedWindow {
+public class CommandHelpWindow : ColorThemedWindow {
     private ChatLog.ChatLog ChatLogWindow { get; }
     private ReadOnlySeString? CommandDescription { get; set; }
 

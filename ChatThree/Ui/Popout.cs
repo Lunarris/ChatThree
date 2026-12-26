@@ -11,7 +11,7 @@ using Dalamud.Interface;
 
 namespace ChatThree.Ui;
 
-public class Popout : ThemedWindow, IChatWindow
+public class Popout : ColorThemedWindow, IChatWindow
 {
     private readonly Plugin Plugin;
     private readonly Tab Tab;

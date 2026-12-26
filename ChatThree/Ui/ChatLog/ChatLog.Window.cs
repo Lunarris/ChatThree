@@ -18,7 +18,7 @@ using Lumina.Extensions;
 
 namespace ChatThree.Ui.ChatLog;
 
-public partial class ChatLog : ThemedWindow, IChatWindow
+public partial class ChatLog : ColorThemedWindow, IChatWindow
 {
     private const string ChatChannelPicker = "chat-channel-picker";
 

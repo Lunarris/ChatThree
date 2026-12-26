@@ -9,7 +9,7 @@ using Dalamud.Bindings.ImGui;
 
 namespace ChatThree.Ui;
 
-public sealed class SettingsWindow : ThemedWindow
+public sealed class SettingsWindow : ColorThemedWindow
 {
     private readonly Plugin Plugin;
 

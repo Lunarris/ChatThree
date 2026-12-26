@@ -9,7 +9,7 @@ using Dalamud.Interface.Windowing;
 
 namespace ChatThree.Ui;
 
-public class TellConversationsWindow : ThemedWindow
+public class TellConversationsWindow : ColorThemedWindow
 {
     private const string Command = "/chat3tells";
 
